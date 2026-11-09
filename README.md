@@ -3,26 +3,30 @@
 **Developer:** <Jonafe Estrada> (<BSIT-3B>)
 
 ### The problem in my own words
-Costume rental shops often manage their costumes, customer information, and rental transactions manually, which can lead to misplaced records, double bookings, and difficulty tracking available costumes. Customers may also experience delays when checking costume availability and rental schedules. KostyumLumina aims to simplify costume rental management by providing an organized system for managing costumes, reservations, customers, and rental transactions.
+Costume shops rent outfits for school programs and Buwan ng Wika events. Sometimes, shop staff have difficulty calculating how much money to return to customers when costumes are returned late or damaged. KostyumLumina will make this easier by recording rentals and returns and automatically calculating the correct deposit refund.
 
 
 ### Roles
 | Role | What they can do |
 | --- | --- |
-| Admin | Manage user accounts, costumes, categories, rental transactions, reservations, and system records. |
-| Customer | Browse available costumes, view costume details, make rental reservations, and track rental status. |
+| Shop Staff | Add, edit, delete, and manage costumes, rentals, and returns. |
+| Customer | View available costumes, reserve costumes, and check their own rentals and refunds. |
 
 ### Resources (my database tables)
 | Resource | Fields |
 | --- | --- |
-| Users | id, name, email, password, role, contact_number, address|
-| Costumes | id, costume_name, category_id, description, size, price, image, availability_status |
-| Categories | id, category_name, description |
+| Users | id, name, email, password, role |
+| Costumes | id, costume_name, size, daily_rate, deposit, description, availability_status |
+| Rentals |  id, customer_id, costume_id, rental_date, due_date, total_amount, status |
+| Returns |  id, rental_id, return_date, condition, late_fee, damage_charge, refund_amount |
 
 ### Key feature
-KostyumLumina automatically checks costume availability and rental date conflicts before accepting a reservation. This validation must also be implemented in PHP on the server side, not only in React, because users could bypass frontend restrictions and submit conflicting reservations directly to the backend.
+The system automatically calculates how much deposit the customer will get back after returning the costume. It deducts the late fee and damage charge from the original deposit. It also shows a list of costumes that are currently rented out.
 
 ### Rules (who can do what)
-- Only the Admin can add, edit, delete, and manage costume listings, categories, and user accounts.
-- Customers can browse costumes, view availability, and submit their own rental reservations.
-- Customers can only view and manage their own reservations, while the Admin can view and manage all reservations.
+- Shop Staff can manage costumes, rentals, and returns.
+- Customers can view available costumes and reserve them.
+- Customers can only see their own rentals and refunds.
+- Shop Staff record the return date and costume condition.
+- Late returns have additional fees.
+

@@ -1,160 +1,319 @@
-# KostyumLumina – Costume Rental Management System
+# KOSTYUMLUMINA – COSTUME RENTAL MANAGEMENT SYSTEM
 
-A PHP 8 + MySQL/MariaDB application with an HTML, CSS, JavaScript and Bootstrap 5 frontend. The API is served by PHP and uses same-origin session authentication.
+**Developer:** Jonafe Estrada  
+**Section:** BSIT-3B  
+**Technology:** PHP 8, MySQL/MariaDB, HTML, CSS, JavaScript, Bootstrap 5
 
-## System requirements
+---
 
-- PHP 8.0+ with PDO MySQL enabled (XAMPP PHP 8+ is suitable)
-- MySQL 5.7+ or MariaDB 10.4+
-- Apache with `mod_rewrite` and `.htaccess` enabled
-- Modern browser
-- Internet connection for Bootstrap 5 CDN
+## 1. System Overview
 
-## Project structure
+KostyumLumina is a Costume Rental Management System designed to help costume shops manage their costumes, customer reservations, rentals, and returns.
+
+The system is developed to simplify rental transactions and reduce errors when calculating the amount of deposit that should be refunded to customers after returning rented costumes.
+
+It automatically calculates late fees, damage charges, and the remaining deposit refund based on the rental and return information.
+
+## 2. Problem Statement
+
+Costume rental shops provide outfits for school programs, cultural celebrations, and Buwan ng Wika events. However, managing costume rentals and returns manually can cause difficulties for shop staff, especially when calculating the correct amount of money to return to customers.
+
+Staff may experience problems tracking rental dates, identifying late returns, checking damaged costumes, and calculating deposit deductions.
+
+KostyumLumina addresses these problems by providing a centralized system that records costume information, rental transactions, and return details while automatically calculating the customer's deposit refund.
+
+## 3. System Objectives
+
+The system aims to:
+
+1. Manage costume information and availability.
+2. Record and monitor customer reservations and rentals.
+3. Track rental dates and return dates.
+4. Automatically calculate late fees and damage charges.
+5. Calculate the correct deposit refund.
+6. Allow customers to view available costumes and their own rental records.
+7. Help staff monitor currently rented costumes and returned items.
+
+## 4. User Roles and Permissions
+
+### Shop Staff
+- Add, edit, and delete costumes.
+- Manage costume availability.
+- View and manage all rental transactions.
+- Record costume returns.
+- Record costume conditions.
+- Manage late fees and damage charges.
+- View customer information.
+- Monitor currently rented costumes.
+
+### Customer
+- Log in to their account.
+- View available costumes.
+- Reserve costumes.
+- View their own rental transactions.
+- Check their own return and refund information.
+- View rental status.
+
+Customers cannot access other customers' private rental information or perform staff-only operations.
+
+## 5. Key Features
+
+1. **User Authentication** – Secure login and logout for staff and customers.
+2. **Costume Management** – Manage costume names, sizes, rates, deposits, and availability.
+3. **Rental Management** – Record and manage reservations and rentals.
+4. **Return Management** – Record return dates and costume conditions.
+5. **Automatic Refund Calculation** – Automatically calculate the remaining deposit after applicable deductions.
+6. **Late Fee Calculation** – Charge ₱50 per day after the due date.
+7. **Damage Charge Management** – Record charges for damaged costumes.
+8. **Lost Costume Handling** – Apply a charge at least equal to the costume deposit.
+9. **Rental Monitoring** – Display costumes that are currently rented out.
+10. **Customer Dashboard** – Allow customers to monitor their own rentals and refunds.
+
+## 6. Database Design
+
+The system uses four main database tables.
+
+### A. Users Table
+
+| Field | Data Type | Description |
+|---|---|---|
+| id | INT | Primary key |
+| username | VARCHAR(30) | Login username |
+| name | VARCHAR(100) | User's full name |
+| email | VARCHAR(120) | Email address |
+| password | VARCHAR(255) | Hashed password |
+| role | ENUM | Staff or customer |
+
+### B. Costumes Table
+
+| Field | Data Type | Description |
+|---|---|---|
+| id | INT | Primary key |
+| costume_name | VARCHAR(100) | Costume name |
+| size | ENUM | Costume size |
+| daily_rate | DECIMAL(10,2) | Daily rental price |
+| deposit | DECIMAL(10,2) | Security deposit |
+| description | TEXT | Costume description |
+| availability_status | ENUM | Available, reserved, rented, maintenance |
+
+### C. Rentals Table
+
+| Field | Data Type | Description |
+|---|---|---|
+| id | INT | Primary key |
+| customer_id | INT | Foreign key to users |
+| costume_id | INT | Foreign key to costumes |
+| rental_date | DATE | Rental start date |
+| due_date | DATE | Expected return date |
+| total_amount | DECIMAL(10,2) | Rental amount |
+| status | ENUM | Reserved, rented, returned, cancelled |
+
+### D. Returns Table
+
+| Field | Data Type | Description |
+|---|---|---|
+| id | INT | Primary key |
+| rental_id | INT | Foreign key to rentals |
+| return_date | DATE | Actual return date |
+| item_condition | ENUM | Good, damaged, lost |
+| late_fee | DECIMAL(10,2) | Late return charge |
+| damage_charge | DECIMAL(10,2) | Damage charge |
+| refund_amount | DECIMAL(10,2) | Remaining deposit refund |
+
+## 7. Database Relationships
+
+- One user can have many rental transactions.
+- One costume can appear in many rental records over time.
+- One rental belongs to one customer.
+- One rental is associated with one costume.
+- One rental can have one return record.
+
+**Relationship structure:**
+
+USERS → RENTALS  
+COSTUMES → RENTALS  
+RENTALS → RETURNS
+
+Database name: `kostyumlumina`
+
+## 8. Automatic Refund Calculation
+
+The system calculates the customer's remaining deposit after deducting applicable charges.
+
+**Formula:**
+
+Refund Amount = Deposit − Late Fee − Damage Charge
+
+Example:
+
+| Description | Amount |
+|---|---:|
+| Original Deposit | ₱800.00 |
+| Late Fee | ₱100.00 |
+| Damage Charge | ₱200.00 |
+| Final Refund | ₱500.00 |
+
+The refund cannot be negative. If deductions exceed the deposit, the refund is zero and any additional amount due should be handled separately.
+
+### Business Rules
+- Late fee is ₱50 per day after the due date.
+- Good condition: Costume becomes available again.
+- Damaged condition: Costume goes to maintenance for inspection.
+- Lost condition: Apply a charge at least equal to the costume deposit.
+- Deposit is separate from the rental amount.
+- Rental amount is calculated using the number of rental days multiplied by the daily rate.
+- The due date is exclusive in the rental-day calculation.
+
+## 9. API Design
+
+The application uses a PHP REST-style API with JSON responses and PHP session authentication.
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | api/session | Public | Check session and CSRF token |
+| POST | api/auth/login | Public | User login |
+| POST | api/auth/logout | Authenticated | User logout |
+| GET | api/dashboard | Authenticated | Dashboard summary |
+| GET | api/costumes | Authenticated | View costumes |
+| POST | api/costumes | Staff | Add costume |
+| PUT | api/costumes/{id} | Staff | Update costume |
+| DELETE | api/costumes/{id} | Staff | Delete costume |
+| GET | api/rentals | Authenticated | View rentals |
+| POST | api/rentals | Authenticated | Create reservation |
+| PUT | api/rentals/{id} | Staff | Update rental status |
+| GET | api/returns | Staff | View return records |
+| POST | api/returns | Staff | Process costume return |
+| GET | api/users | Staff | View users |
+| POST | api/users | Staff | Create customer account |
+| GET | api/health.php | Public | Check API and database status |
+
+All state-changing API requests require a valid CSRF token.
+
+## 10. Project Structure
 
 ```text
 KostyumLumina/
+│
 ├── api/
 │   ├── .htaccess
 │   ├── health.php
 │   └── index.php
+│
 ├── assets/
-│   ├── css/style.css
-│   └── js/app.js
+│   ├── css/
+│   │   └── style.css
+│   │
+│   └── js/
+│       └── app.js
+│
 ├── config/
 │   ├── .htaccess
 │   ├── config.php
 │   ├── config.local.example.php
 │   └── helpers.php
+│
 ├── database.sql
 ├── index.php
 ├── setup_demo_passwords.php
 └── README.md
 ```
 
-## Local installation (XAMPP)
+## 11. System Requirements
 
-1. Extract the `KostyumLumina` folder into `C:\\xampp\\htdocs\\`. The expected file is `C:\\xampp\\htdocs\\KostyumLumina\\index.php` (do not leave an extra nested `KostyumLumina` folder).
-2. Start **Apache** and **MySQL** in XAMPP.
-3. Open `http://localhost/phpmyadmin`.
-4. Import `database.sql`. It creates/selects the `kostyumlumina` database. The script uses `CREATE TABLE IF NOT EXISTS` and `INSERT IGNORE`; it does not drop tables or delete existing rows.
-5. Copy `config/config.local.example.php` to `config/config.local.php`. Keep the default XAMPP values (`root` and blank password) unless your MySQL setup uses different credentials.
-6. Open `http://localhost/KostyumLumina/`.
-7. The seeded password hashes have been checked with PHP `password_verify()`:
-   - Staff: username `admin`, password `admin@123`
-   - Customer: username `2026-0001`, password `student@123`
-8. If you need to reset demo passwords, visit `http://localhost/KostyumLumina/setup_demo_passwords.php` once, then **delete `setup_demo_passwords.php` immediately**. This is a local-only utility and rejects non-local requests.
+- PHP 8.0 or higher
+- MySQL 5.7+ or MariaDB 10.4+
+- XAMPP
+- Apache with mod_rewrite enabled
+- PDO MySQL extension
+- HTML, CSS, JavaScript
+- Bootstrap 5
+- Modern web browser
+- Internet connection for Bootstrap CDN
 
-## Deployment configuration pattern (adapted from Locker Lumina)
+## 12. Installation Guide
 
-The reference project loads database configuration in this order:
+1. Extract the `KostyumLumina` project folder into:
 
-1. A server-provided `config.php` two directory levels above the application project.
-2. A local-only configuration file for development.
+   `C:\xampp\htdocs\`
 
-KostyumLumina follows the same pattern. In production, place a `config.php` at the hosting account's configured application-parent location. It must return:
+2. Open XAMPP Control Panel.
+3. Start Apache and MySQL.
+4. Open phpMyAdmin:
 
-```php
-<?php
-return [
-    'db_host' => 'YOUR_DATABASE_HOST',
-    'db_name' => 'YOUR_DATABASE_NAME',
-    'db_user' => 'YOUR_DATABASE_USER',
-    'db_pass' => 'YOUR_DATABASE_PASSWORD',
-];
-```
+   `http://localhost/phpmyadmin`
 
-For XAMPP only, use `config/config.local.php`, copied from `config/config.local.example.php`. That local file is excluded from Git. Do not commit or publish database credentials.
+5. Import the `database.sql` file.
+6. Copy `config/config.local.example.php` to `config/config.local.php`.
+7. Configure the database credentials for your XAMPP installation.
+8. Open the application:
 
-The frontend calls relative paths such as `api/session`; it does not hard-code `localhost`. The Apache API rewrite routes `/api/...` to `api/index.php`. The application can be hosted at a domain root or inside a project subfolder, provided Apache `.htaccess`/`mod_rewrite` is enabled and the hosting provider permits PHP/MySQL.
+   `http://localhost/KostyumLumina/`
 
-**Deployment limitation:** The Locker Lumina README does not identify a specific hosting provider, provide its actual database host, or document a deploy command/build pipeline. Therefore this package follows its server-config lookup and relative API URL pattern, but a live deployment cannot be verified until the actual host, database credentials, and hosting-specific requirements are supplied. Do not upload the local demo credentials for public use.
+9. Log in using the demo accounts.
 
-## API endpoints
+### Demo Accounts
 
-All endpoints return JSON. Login uses PHP sessions. State-changing requests require the `X-CSRF-Token` header. The frontend obtains this token from `GET api/session`.
+**Staff Account**
+- Username: admin
+- Password: admin@123
 
-| Method | Endpoint | Access | Purpose |
-|---|---|---|---|
-| GET | `api/session` | Public | Current login and CSRF token |
-| POST | `api/auth/login` | Public + CSRF | Sign in (`login`, `password`) |
-| POST | `api/auth/logout` | Signed in + CSRF | Sign out |
-| GET | `api/dashboard` | Signed in | Dashboard summary |
-| GET | `api/costumes` | Signed in | List costumes; customers see available costumes |
-| POST | `api/costumes` | Staff | Add costume |
-| PUT | `api/costumes/{id}` | Staff | Update costume details when no active rental exists |
-| DELETE | `api/costumes/{id}` | Staff | Delete costume if no active rental/history FK prevents it |
-| GET | `api/rentals` | Signed in | Own rentals (customer) or all rentals (staff) |
-| POST | `api/rentals` | Signed in | Create reservation |
-| PUT | `api/rentals/{id}` | Staff | Change status to reserved, rented or cancelled |
-| GET | `api/returns` | Staff | View return records |
-| POST | `api/returns` | Staff | Process a return |
-| GET | `api/users` | Staff | List users |
-| POST | `api/users` | Staff | Create a customer account |
-| GET | `api/health.php` | Public | PHP/API/database health check |
+**Customer Account**
+- Username: 2026-0001
+- Password: student@123
 
-### Example JSON payloads
+If demo passwords need resetting, use the local-only setup utility once and delete `setup_demo_passwords.php` immediately afterward.
 
-Add costume:
+## 13. Security Features
 
-```json
-{
-  "costume_name": "Filipiniana Dress",
-  "size": "M",
-  "daily_rate": 250,
-  "deposit": 500,
-  "description": "Traditional Filipiniana costume",
-  "availability_status": "available"
-}
-```
+- Password hashing using PHP `password_hash()`.
+- Password verification using `password_verify()`.
+- PDO prepared statements.
+- Session authentication.
+- Session ID regeneration after successful login.
+- CSRF token protection.
+- Staff-only access restrictions.
+- Customer data access restrictions.
+- Local database configuration excluded from Git.
+- HTTPS recommended for production deployment.
 
-Create reservation:
+## 14. Deployment Configuration
 
-```json
-{
-  "costume_id": 3,
-  "rental_date": "2026-12-10",
-  "due_date": "2026-12-12"
-}
-```
+The system supports a server-provided database configuration and a local development configuration.
 
-Staff must also include `customer_id`.
+The production configuration requires:
 
-Process return:
+- Database host
+- Database name
+- Database username
+- Database password
 
-```json
-{
-  "rental_id": 1,
-  "return_date": "2026-12-12",
-  "item_condition": "good",
-  "damage_charge": 0
-}
-```
+The local configuration is intended for XAMPP development.
 
-## Business rules implemented
+Actual public deployment requires a hosting provider, database credentials, and hosting-specific configuration.
 
-- Rental amount = number of days between rental date and due date × daily rate. The due date is exclusive in the day count, matching the sample totals.
-- Deposit is separate from the rental amount.
-- Late fee is ₱50 per day after the due date.
-- A lost item is charged at least the costume deposit.
-- A good return makes the costume available again.
-- Damaged or lost returns set the costume to maintenance for staff inspection.
-- A costume with an active reservation/rental cannot be edited to an unrelated availability state or deleted.
-- Rental creation locks the costume row in a database transaction so two concurrent requests cannot reserve the same currently-available costume.
-- Customer API access is limited to their own rental records; return records are staff-only.
-- The supplied schema has no dedicated payment table, so this version does not record payment transactions.
+## 15. System Limitations and Future Improvements
 
-## Security notes
+The current version uses four main database tables and does not include a separate payment transaction ledger.
 
-- PDO prepared statements are used for database operations.
-- Passwords are verified with `password_verify()` and stored using `password_hash()`.
-- Session IDs are regenerated after successful login.
-- Staff-only API operations are checked on the server.
-- Mutating API requests require a CSRF token.
-- Local config files and hidden files are blocked by Apache rules; `config.local.php` is excluded from Git.
-- Use HTTPS and replace demo passwords before public use.
-- Before real business use, add password reset, rate limiting, audit logs, a payment ledger if needed, automated integration tests, and shop-specific rental date/availability policy.
+Possible future improvements include:
 
-## Verification status
+- Online payment integration.
+- Password reset functionality.
+- Audit logs.
+- Automated testing.
+- Advanced rental reports.
+- Email notifications.
+- Improved rental availability calendar.
+- Production hosting and HTTPS configuration.
 
-The PHP source files were checked with `php -l` (syntax validation). This confirms PHP syntax only. A live MySQL integration test, browser workflow test, and production-host deployment test require a running XAMPP/MySQL instance and the actual hosting environment. They are not claimed as passed by this package.
+## 16. Verification Status
+
+PHP syntax validation using `php -l` is documented as completed for the supplied PHP source files.
+
+However, a complete live MySQL integration test, browser workflow test, and production deployment test still require actual execution in their respective environments.
+
+## 17. Conclusion
+
+KostyumLumina aims to improve the management of costume rental businesses by providing a centralized platform for managing costumes, reservations, rentals, and returns.
+
+Its main feature is the automatic calculation of deposit refunds after considering late fees and damage charges. Through this system, shop staff can manage rental transactions more efficiently while customers can conveniently check available costumes and monitor their own rental information.

@@ -1,0 +1,5 @@
+Options -Indexes
+# Do not expose project metadata or local environment files.
+<FilesMatch "^(\.gitignore|README\.md)$">
+    Require all denied
+</FilesMatch>
